@@ -1,0 +1,11 @@
+[package]
+name = "uf-hwcoe"
+version = "0.1.0"
+entrypoint = "src/lib.typ"
+authors = ["Robert Conde"]
+license = " AGPL-3.0 "
+description = "Typst templates for UF HWCoE instructional materials."
+homepage = ""
+repository = "https://github.com/uf-cpe-capstone/uf-hwcoe-typst"
+
+[tool.utpm]
