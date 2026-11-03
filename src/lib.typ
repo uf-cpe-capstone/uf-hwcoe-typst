@@ -96,9 +96,8 @@
     body-indent: 0.15in,
   )
 
-  // External links only; leave refs and outline entries alone
   show link: it => {
-    if type(it.dest) == str {
+    if type(it.dest) in (str, label) {
       underline(text(fill: color_palettes.engineering.light_blue, it))
     } else {
       it
