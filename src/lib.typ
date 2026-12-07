@@ -62,7 +62,7 @@
   )
 
   show heading: it => {
-    set text(font: "Arial", fill: color_palettes.primary.blue)
+    set text(font: "Liberation Sans", fill: color_palettes.primary.blue)
     set par(justify: false)
     it
   }
@@ -166,7 +166,7 @@
         #set par(justify: false)
         #text(
           [*#title*],
-          font: "Arial",
+          font: "Liberation Sans",
           size: 24pt,
           fill: color_palettes.primary.blue,
         ) \
@@ -174,7 +174,7 @@
           v(0in) // TODO huhhhh???
           text(
             subtitle,
-            font: "Arial",
+            font: "Liberation Sans",
             size: 11pt,
             fill: color_palettes.primary.blue,
           )
