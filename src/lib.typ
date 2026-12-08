@@ -507,19 +507,26 @@
   raw(text-body, lang: code.at("lang", default: none))
 })
 
-// Shell session in a terminal panel. Lines starting with "$ " are commands (shown with a prompt);
-// every other line is that command's output.
-#let shell(code, breakable: auto) = {
-  let lines = code-text(code).split("\n").map(l => if l.starts-with("$ ") { (true, l.slice(2)) } else { (false, l) })
-  code-boxed(breakable: breakable, fill: rgb("#1e1e1e"), stroke: none, radius: 3pt, text(fill: rgb("#e6e6e6"), {
-    show raw.line: it => {
-      let (cmd, _) = lines.at(it.number - 1)
-      code-line(if cmd { text(fill: rgb("#9aa0a6"), "$") } else { none }, 1.1em, if cmd { it } else { text(fill: rgb("#9aa0a6"), it) })
-    }
-    raw(lines.map(l => l.at(1)).join("\n"))
-  }))
-}
+// Shell session in a terminal panel. A line that starts with a prompt is a command (the prompt is
+// shown dimmed, then the command); every other line is output. A prompt is "$ " or a DOS-style
+// prompt such as "V:\\project$ " or "Z:\\>".
+#let code-prompt = regex("^(\\$|[A-Za-z]:\\S*?[$>]) ?(.*)$")
+#let boxed-shell(lines, widest, breakable) = code-boxed(breakable: breakable, fill: rgb("#1e1e1e"), stroke: none, radius: 3pt, text(fill: rgb("#e6e6e6"), {
+  show raw.line: it => {
+    let (prompt, _) = lines.at(it.number - 1)
+    context code-line(if prompt != none { text(fill: rgb("#9aa0a6"), prompt) } else { none }, (widest + 1) * 0.6 * text.size, if prompt != none { it } else { text(fill: rgb("#9aa0a6"), it) })
+  }
+  raw(lines.map(l => l.at(1)).join("\n"))
+}))
 
+#let shell(code, breakable: auto) = {
+  let lines = code-text(code).split("\n").map(l => {
+    let m = l.match(code-prompt)
+    if m != none and (m.captures.at(0) != "$" or l.starts-with("$ ")) { (m.captures.at(0), m.captures.at(1)) } else { (none, l) }
+  })
+  let widest = calc.max(..lines.map(l => if l.at(0) == none { 0 } else { l.at(0).len() }))
+  boxed-shell(lines, widest, breakable)
+}
 // Directory tree from an indented list (two spaces per level). Names ending in "/" are folders.
 #let dir-tree(code, breakable: auto) = {
   let items = code-text(code).split("\n").filter(l => l.trim() != "").map(l => {
