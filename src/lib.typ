@@ -77,10 +77,12 @@
     it
   }
 
+  // Level-3 headings are underlined, not bold.
+  show heading.where(level: 3): set text(weight: "regular")
   show heading.where(level: 3): it => {
     set text(size: 12pt)
     // Underline metrics come from the font; Liberation Sans' sit on the baseline and cut through the letters.
-    underline(offset: 2pt, stroke: 0.9pt, it)
+    underline(offset: 2pt, stroke: 0.7pt, it)
   }
 
   show list: set list(
