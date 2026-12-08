@@ -492,13 +492,17 @@
   lines.map(l => if l.len() >= indent { l.slice(indent) } else { l.trim(at: start) }).join("\n").trim("\n", repeat: true)
 }
 
-// Source code with line numbers.
-#let source(code, breakable: auto) = code-boxed(breakable: breakable, {
+// Source code, with line numbers unless `numbers: false` (for command-line sessions, say).
+#let source(code, breakable: auto, numbers: true) = code-boxed(breakable: breakable, {
   let text-body = code-text(code)
   let digits = str(text-body.split("\n").len()).len()
   show raw.line: it => context {
-    let g = digits * 0.6em
-    code-line(box(width: g, align(right, text(fill: code-muted, str(it.number)))), g + 1em, it)
+    if numbers {
+      let g = digits * 0.6em
+      code-line(box(width: g, align(right, text(fill: code-muted, str(it.number)))), g + 1em, it)
+    } else {
+      code-line(none, 0pt, it)
+    }
   }
   raw(text-body, lang: code.at("lang", default: none))
 })
