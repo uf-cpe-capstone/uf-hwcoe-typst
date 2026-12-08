@@ -555,3 +555,7 @@
     raw(prefix) + if name.ends-with("/") { text(weight: "bold", fill: rgb("#0021a5"), raw(name)) } else { raw(name) }
   }).join(linebreak()))
 }
+
+// A function or member signature, set in the code font with no box, with its description written below.
+#let sig(code, lang: "cpp") = block(above: 1em, below: 0.3em, breakable: false,
+  raw(code-text(code), lang: code.at("lang", default: lang)))
