@@ -481,20 +481,30 @@
 
 #let code-muted = luma(150)
 
+// The code's text with the indentation shared by all its lines removed (a block written inside an
+// indented section keeps that indentation) and surrounding blank lines dropped.
+#let code-text(code) = {
+  let lines = code.text.split("\n")
+  let used = lines.filter(l => l.trim() != "")
+  let indent = if used.len() == 0 { 0 } else { calc.min(..used.map(l => l.len() - l.trim(at: start).len())) }
+  lines.map(l => if l.len() >= indent { l.slice(indent) } else { l.trim(at: start) }).join("\n").trim("\n", repeat: true)
+}
+
 // Source code with line numbers.
 #let source(code, breakable: auto) = code-boxed(breakable: breakable, {
-  let digits = str(code.text.split("\n").len()).len()
+  let text-body = code-text(code)
+  let digits = str(text-body.split("\n").len()).len()
   show raw.line: it => context {
     let g = digits * 0.6em
     code-line(box(width: g, align(right, text(fill: code-muted, str(it.number)))), g + 1em, it)
   }
-  raw(code.text, lang: code.at("lang", default: none))
+  raw(text-body, lang: code.at("lang", default: none))
 })
 
 // Shell session in a terminal panel. Lines starting with "$ " are commands (shown with a prompt);
 // every other line is that command's output.
 #let shell(code, breakable: auto) = {
-  let lines = code.text.split("\n").map(l => if l.starts-with("$ ") { (true, l.slice(2)) } else { (false, l) })
+  let lines = code-text(code).split("\n").map(l => if l.starts-with("$ ") { (true, l.slice(2)) } else { (false, l) })
   code-boxed(breakable: breakable, fill: rgb("#1e1e1e"), stroke: none, radius: 3pt, text(fill: rgb("#e6e6e6"), {
     show raw.line: it => {
       let (cmd, _) = lines.at(it.number - 1)
@@ -506,7 +516,7 @@
 
 // Directory tree from an indented list (two spaces per level). Names ending in "/" are folders.
 #let dir-tree(code, breakable: auto) = {
-  let items = code.text.split("\n").filter(l => l.trim() != "").map(l => {
+  let items = code-text(code).split("\n").filter(l => l.trim() != "").map(l => {
     let name = l.trim(at: start)
     (depth: calc.quo(l.len() - name.len(), 2), name: name)
   })
