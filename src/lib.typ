@@ -488,7 +488,7 @@
     let g = digits * 0.6em
     code-line(box(width: g, align(right, text(fill: code-muted, str(it.number)))), g + 1em, it)
   }
-  raw(code.text, lang: code.lang)
+  raw(code.text, lang: code.at("lang", default: none))
 })
 
 // Shell session in a terminal panel. Lines starting with "$ " are commands (shown with a prompt);
