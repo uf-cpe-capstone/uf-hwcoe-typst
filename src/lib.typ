@@ -464,3 +464,78 @@
 //   answers to the prompts. Please use the provided report template.
 
 // - Python code as a #strong[.py file] submitted on Gradescope.
+
+// ---- Code display helpers ----
+// Code display helpers. Each takes a fenced raw block, written as you would in any document.
+// `breakable`: auto = may split across pages only when taller than ~14cm (then full width);
+// false = never splits; true = may always split.
+
+#let code-boxed(body, breakable: auto, fill: luma(247), stroke: 0.7pt + luma(190), inset: 8pt, radius: 2pt) = context {
+  let style = (fill: fill, stroke: stroke, inset: inset, radius: radius)
+  let split = if breakable == auto { measure(body).height > 14cm } else { breakable }
+  if split { block(width: 100%, breakable: true, ..style, body) } else { block(breakable: false, box(..style, body)) }
+}
+
+// One code line: a marker column, then the code. Wrapped text hangs under the code.
+#let code-line(marker, gutter, it) = block(above: 0pt, below: 0pt, grid(columns: (gutter, auto), column-gutter: 0pt, marker, it))
+
+#let code-muted = luma(150)
+
+// Source code with line numbers.
+#let source(code, breakable: auto) = code-boxed(breakable: breakable, {
+  let digits = str(code.text.split("\n").len()).len()
+  show raw.line: it => context {
+    let g = digits * 0.6em
+    code-line(box(width: g, align(right, text(fill: code-muted, str(it.number)))), g + 1em, it)
+  }
+  raw(code.text, lang: code.lang)
+})
+
+// Shell session in a terminal panel. Lines starting with "$ " are commands (shown with a prompt);
+// every other line is that command's output.
+#let shell(code, breakable: auto) = {
+  let lines = code.text.split("\n").map(l => if l.starts-with("$ ") { (true, l.slice(2)) } else { (false, l) })
+  code-boxed(breakable: breakable, fill: rgb("#1e1e1e"), stroke: none, radius: 3pt, text(fill: rgb("#e6e6e6"), {
+    show raw.line: it => {
+      let (cmd, _) = lines.at(it.number - 1)
+      code-line(if cmd { text(fill: rgb("#9aa0a6"), "$") } else { none }, 1.1em, if cmd { it } else { text(fill: rgb("#9aa0a6"), it) })
+    }
+    raw(lines.map(l => l.at(1)).join("\n"))
+  }))
+}
+
+// Directory tree from an indented list (two spaces per level). Names ending in "/" are folders.
+#let dir-tree(code, breakable: auto) = {
+  let items = code.text.split("\n").filter(l => l.trim() != "").map(l => {
+    let name = l.trim(at: start)
+    (depth: calc.quo(l.len() - name.len(), 2), name: name)
+  })
+  let n = items.len()
+  // is item i the last child of its parent?
+  let is-last(i) = {
+    let d = items.at(i).depth
+    let last = true
+    for j in range(i + 1, n) {
+      if items.at(j).depth < d { break }
+      if items.at(j).depth == d { last = false; break }
+    }
+    last
+  }
+  let lines = ()
+  for i in range(n) {
+    let d = items.at(i).depth
+    if d == 0 { lines.push(items.at(i).name); continue }
+    let prefix = ""
+    for lvl in range(1, d) {
+      // the nearest earlier item at this level is the ancestor
+      let a = range(0, i).rev().find(j => items.at(j).depth == lvl)
+      prefix += if is-last(a) { "    " } else { "│   " }
+    }
+    prefix += if is-last(i) { "└── " } else { "├── " }
+    lines.push((prefix, items.at(i).name))
+  }
+  code-boxed(breakable: breakable, lines.map(l => {
+    let (prefix, name) = if type(l) == str { ("", l) } else { l }
+    raw(prefix) + if name.ends-with("/") { text(weight: "bold", fill: rgb("#0021a5"), raw(name)) } else { raw(name) }
+  }).join(linebreak()))
+}
