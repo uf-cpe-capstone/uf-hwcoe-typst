@@ -87,16 +87,13 @@
 
   // Code blocks are boxed so they read as code, sized to their content (not the full line);
   // inline code is left alone.
-  show raw.where(block: true): it => block(
-    width: 100%,
-    align(left, box(
-      fill: luma(247),
-      stroke: 0.7pt + luma(190),
-      inset: 8pt,
-      radius: 2pt,
-      it,
-    )),
-  )
+  show raw.where(block: true): it => block(box(
+    fill: luma(247),
+    stroke: 0.7pt + luma(190),
+    inset: 8pt,
+    radius: 2pt,
+    it,
+  ))
   show table: set par(justify: false)
 
   show list: set list(
