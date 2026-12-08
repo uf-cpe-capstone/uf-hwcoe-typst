@@ -511,7 +511,7 @@
 // shown dimmed, then the command); every other line is output. A prompt is "$ " or a DOS-style
 // prompt such as "V:\\project$ " or "Z:\\>".
 #let code-prompt = regex("^(\\$|[A-Za-z]:\\S*?[$>]) ?(.*)$")
-#let boxed-shell(lines, widest, breakable) = code-boxed(breakable: breakable, fill: rgb("#1e1e1e"), stroke: none, radius: 3pt, text(fill: rgb("#e6e6e6"), {
+#let boxed-shell(lines, widest, breakable, width) = code-boxed(breakable: breakable, width: width, fill: rgb("#1e1e1e"), stroke: none, radius: 3pt, text(fill: rgb("#e6e6e6"), {
   show raw.line: it => {
     let (prompt, _) = lines.at(it.number - 1)
     context code-line(if prompt != none { text(fill: rgb("#9aa0a6"), prompt) } else { none }, (widest + 1) * 0.6 * text.size, if prompt != none { it } else { text(fill: rgb("#9aa0a6"), it) })
@@ -519,13 +519,13 @@
   raw(lines.map(l => l.at(1)).join("\n"))
 }))
 
-#let shell(code, breakable: auto) = {
+#let shell(code, breakable: auto, width: auto) = {
   let lines = code-text(code).split("\n").map(l => {
     let m = l.match(code-prompt)
     if m != none and (m.captures.at(0) != "$" or l.starts-with("$ ")) { (m.captures.at(0), m.captures.at(1)) } else { (none, l) }
   })
   let widest = calc.max(..lines.map(l => if l.at(0) == none { 0 } else { l.at(0).len() }))
-  boxed-shell(lines, widest, breakable)
+  boxed-shell(lines, widest, breakable, width)
 }
 // Directory tree from an indented list (two spaces per level). Names ending in "/" are folders.
 #let dir-tree(code, breakable: auto) = {
