@@ -475,7 +475,7 @@
 #let code-boxed(body, breakable: auto, width: auto, fill: luma(247), stroke: 0.7pt + luma(190), inset: 8pt, radius: 2pt) = context {
   let m = measure(body)
   let split = if breakable == auto { m.height > 14cm } else { breakable }
-  block(width: if width == auto { calc.min(m.width + 2 * inset, code-max-width) } else { width }, breakable: split, fill: fill, stroke: stroke, inset: inset, radius: radius, { set align(left); body })
+  block(width: if width == auto { calc.min(m.width + 2 * inset, code-max-width) } else { width }, breakable: split, fill: fill, stroke: stroke, inset: inset, radius: radius, { set align(left); set par(justify: false); body })
 }
 
 // One code line: a marker column, then the code. Wrapped text hangs under the code.
