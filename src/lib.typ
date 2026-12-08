@@ -85,6 +85,18 @@
     underline(offset: 2pt, stroke: 0.7pt, it)
   }
 
+  // Code blocks are boxed so they read as code; inline code is left alone.
+  show raw.where(block: true): it => block(
+    width: 100%,
+    fill: luma(247),
+    stroke: 0.7pt + luma(190),
+    inset: 8pt,
+    radius: 2pt,
+    breakable: true,
+    it,
+  )
+  show table: set par(justify: false)
+
   show list: set list(
     indent: 0.15in,
     body-indent: 0.15in,
