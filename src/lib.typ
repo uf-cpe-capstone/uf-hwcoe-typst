@@ -489,7 +489,7 @@
   let lines = code.text.split("\n")
   let used = lines.filter(l => l.trim() != "")
   let indent = if used.len() == 0 { 0 } else { calc.min(..used.map(l => l.len() - l.trim(at: start).len())) }
-  lines.map(l => if l.len() >= indent { l.slice(indent) } else { l.trim(at: start) }).join("\n").trim("\n", repeat: true)
+  lines.map(l => if l.len() >= indent { l.slice(indent) } else { l.trim(at: start) }).join("\n")
 }
 
 // Source code, with line numbers unless `numbers: false` (for command-line sessions, say).
