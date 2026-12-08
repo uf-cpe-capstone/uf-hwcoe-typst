@@ -472,10 +472,10 @@
 // true = may always split.
 
 #let code-max-width = 6.3in   // the widest a code box gets: the text width less a little for indented sections
-#let code-boxed(body, breakable: auto, fill: luma(247), stroke: 0.7pt + luma(190), inset: 8pt, radius: 2pt) = context {
+#let code-boxed(body, breakable: auto, width: auto, fill: luma(247), stroke: 0.7pt + luma(190), inset: 8pt, radius: 2pt) = context {
   let m = measure(body)
   let split = if breakable == auto { m.height > 14cm } else { breakable }
-  block(width: calc.min(m.width + 2 * inset, code-max-width), breakable: split, fill: fill, stroke: stroke, inset: inset, radius: radius, { set align(left); body })
+  block(width: if width == auto { calc.min(m.width + 2 * inset, code-max-width) } else { width }, breakable: split, fill: fill, stroke: stroke, inset: inset, radius: radius, { set align(left); body })
 }
 
 // One code line: a marker column, then the code. Wrapped text hangs under the code.
@@ -493,7 +493,7 @@
 }
 
 // Source code, with line numbers unless `numbers: false` (for command-line sessions, say).
-#let source(code, breakable: auto, numbers: true) = code-boxed(breakable: breakable, {
+#let source(code, breakable: auto, numbers: true, width: auto) = code-boxed(breakable: breakable, width: width, {
   let text-body = code-text(code)
   let digits = str(text-body.split("\n").len()).len()
   show raw.line: it => context {
