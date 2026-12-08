@@ -79,7 +79,8 @@
 
   show heading.where(level: 3): it => {
     set text(size: 12pt)
-    underline(it)
+    // Underline metrics come from the font; Liberation Sans' sit on the baseline and cut through the letters.
+    underline(offset: 2pt, stroke: 0.9pt, it)
   }
 
   show list: set list(
