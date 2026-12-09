@@ -78,7 +78,7 @@
 }
 
 // One month. With `week1` (the Monday of week 1) a "Wk" column numbers the instructional weeks, 1 to `weeks`.
-#let calendar-month(year, month, look, week1: none, weeks: 15) = {
+#let calendar-month(year, month, look, week1: none, weeks: 15, breaks: ()) = {
   let first = datetime(year: year, month: month, day: 1)
   let next = if month == 12 { datetime(year: year + 1, month: 1, day: 1) } else { datetime(year: year, month: month + 1, day: 1) }
   let ndays = int((next - first).days())
@@ -88,17 +88,19 @@
   for row in range(calc.ceil((lead + ndays) / 7)) {
     // The Monday of this row, to find its instructional week.
     let monday = first + duration(days: row * 7 - lead + 1)
-    let n = if week1 == none { none } else { int((monday - week1).days() / 7) + 1 }
-    cells.push(align(horizon + center, if n != none and n >= 1 and n <= weeks { wk[#n] } else { [] }))
+    // Weeks off (`breaks`, each the Monday of a week) are not counted and get no number.
+    let is-break = breaks.any(b => b.display("[year]-[month]-[day]") == monday.display("[year]-[month]-[day]"))
+    let n = if week1 == none { none } else { int((monday - week1).days() / 7) + 1 - breaks.filter(b => b < monday).len() }
+    cells.push(align(horizon + center, if n != none and not is-break and n >= 1 and n <= weeks { wk[#n] } else { [] }))
     for col in range(7) {
       let d = row * 7 + col - lead + 1
       if d < 1 or d > ndays { cells.push([]); continue }
       let m = look.at(datetime(year: year, month: month, day: d).display("[year]-[month]-[day]"), default: none)
       let edge = if m != none { m.edge }
-      cells.push(box(width: 100%, height: 0.36in, inset: 2.5pt, fill: if m != none { cal-fill.at(m.kind) },
+      cells.push(box(width: 100%, height: 0.43in, inset: 2.5pt, fill: if m != none { cal-fill.at(m.kind) },
         stroke: if edge != none { 1.4pt + syl-red } else { 0.4pt + luma(190) }, {
         text(size: 7pt)[#d]
-        if m != none and m.code != "" { place(center + horizon, dy: 1pt, text(size: 6.5pt, weight: "bold", m.code)) }
+        if m != none and m.code != "" { place(center + bottom, dy: 0.5pt, par(leading: 0.3em, justify: false, text(size: 6.5pt, weight: "bold", align(center, m.code)))) }
         if edge != none { place(top + right, dx: -1.5pt, dy: 1pt, text(size: 5.5pt, weight: "bold", fill: syl-red, edge)) }
       }))
     }
@@ -111,11 +113,12 @@
 }
 
 // Month grids two across, then a key. `legend` is a list of (category title, ((code, meaning), ...)).
+//   (`breaks`: Mondays of weeks with no class, not numbered and not counted.)
 //   #semester-calendar(year: 2027, months: (1, 2, 3, 4), week1: datetime(...), marks: (...), legend: ((`M3`, [Alpha Build]), ...))
-#let semester-calendar(year: none, months: (), marks: (), legend: (), week1: none, weeks: 15) = {
+#let semester-calendar(year: none, months: (), marks: (), legend: (), week1: none, weeks: 15, breaks: ()) = {
   v(0.4em)
   let look = cal-lookup(marks)
-  grid(columns: (1fr, 1fr), column-gutter: 14pt, row-gutter: 12pt, ..months.map(m => calendar-month(year, m, look, week1: week1, weeks: weeks)))
+  grid(columns: (1fr, 1fr), column-gutter: 14pt, row-gutter: 12pt, ..months.map(m => calendar-month(year, m, look, week1: week1, weeks: weeks, breaks: breaks)))
   v(0.6em)
   let used = marks.map(m => m.kind).dedup()
   let key(kind, label) = if kind in used { (box(width: 0.9em, height: 0.9em, fill: cal-fill.at(kind), stroke: 0.4pt + luma(150)), label) } else { () }

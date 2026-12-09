@@ -138,6 +138,8 @@
   - Toshikazu Nishida, Associate Dean of Academic Affairs, 352-392-0943, #lnk("mailto:nishida@eng.ufl.edu")[nishida\@eng.ufl.edu]]
   h[Software Use]
   [All faculty, staff, and students of the University are required and expected to obey the laws and legal agreements governing software use. Failure to do so can lead to monetary damages and/or criminal penalties for the individual violator. Because such violations are also against University policies and rules, disciplinary action will be taken as appropriate. We, the members of the University of Florida community, pledge to uphold ourselves and our peers to the highest standards of honesty and integrity.]
+  h[Reporting Academic Misconduct]
+  [Students are encouraged to report any condition that facilitates academic misconduct to appropriate personnel.]
   h[Student Privacy]
   [There are federal laws protecting your privacy with regards to grades earned in courses and on individual assignments. For more information, please see: #lnk("https://registrar.ufl.edu/ferpa.html")[registrar.ufl.edu/ferpa.html]]
   h[Health and Safety Resources]
