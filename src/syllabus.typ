@@ -7,12 +7,13 @@
 
 #let syl-blue = rgb("#0070C0")        // footer, schedule entries (the Word template's blue)
 #let syl-link = rgb("#0000FF")
+#let syl-red = color_palettes.secondary.bottle_brush
 #let syl-head = rgb("#B8CCE4")        // table header row
 #let syl-rule = 0.6pt + black
 
 // ---- people --------------------------------------------------------------------------------------
 
-// One person. Everything but the name is optional; `links` is a list of (label, url) pairs for a
+// One person. Everything but the name is optional; `role` prints in italics on its own line under the name; `links` is a list of (label, url) pairs for a
 // booking page, website, etc.:  links: (([Book a meeting], "https://..."),)
 #let person(name, email: none, phone: none, office: none, hours: none, role: none, links: ()) = box({
   set par(justify: false, leading: 0.5em)
@@ -22,15 +23,15 @@
   if office != none { lines.push([Office: #office]) }
   if hours != none { lines.push([Office hours: #hours]) }
   for (label, url) in links { lines.push(link(url, label)) }
-  let head = strong(name) + if role != none [ (#role)]
+  let head = strong(name)
   // Everything is left-aligned inside the box; the box itself is centered in its column by `people`.
-  align(left, (head, ..lines).join(linebreak()))
+  align(left, (head, ..if role != none { (emph(role),) } else { () }, ..lines).join(linebreak()))
 })
 
 // A heading with its people laid out side by side (2 instructors, 3 TAs): `#people([Instructors], a, b)`.
 #let people(label, ..persons) = {
   let ps = persons.pos()
-  block(sticky: true, width: 100%, align(center, text(weight: "bold", style: "italic", label + ":")))
+  block(sticky: true, width: 100%, align(center, text(weight: "bold", style: "italic", label)))
   v(0.1em)
   grid(columns: (1fr,) * calc.max(ps.len(), 1), column-gutter: 1em, row-gutter: 0.8em, align: center + top, ..ps)
 }
@@ -45,6 +46,126 @@
 }
 
 #let hcell(body, ..args) = table.cell(fill: syl-head, ..args, strong(body))
+
+// A horizontal marker between the course's own content and the College and University statements
+// that follow it (`uf-policies`, `hwcoe-statements`).
+#let standard-messaging(label: [College and University Standard Policies], note: none) = block(breakable: false, above: 1.6em, below: 0.6em, {
+  grid(columns: (1fr, auto, 1fr), column-gutter: 0.7em, align: horizon,
+    line(length: 100%, stroke: 1.5pt + syl-blue),
+    text(weight: "bold", style: "italic", fill: syl-blue, label),
+    line(length: 100%, stroke: 1.5pt + syl-blue))
+  if note != none { v(0.35em); align(center, text(size: 9pt, style: "italic", note)) }
+})
+
+// ---- visual calendar -----------------------------------------------------------------------------
+
+#let cal-fill = (due: rgb("#F68A46"), talk: syl-head, off: luma(215), check: rgb("#D9EAC8"), plain: none)
+#let month-names = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+// A mark is (date: datetime(...), kind: "due" | "talk" | "off" | "check", code: "A", edge: [First day]). `edge` is optional and
+// outlines the day with a label, for the first and last day of classes. Several marks on one day are merged.
+#let cal-lookup(marks) = {
+  let look = (:)
+  for m in marks {
+    let k = m.date.display("[year]-[month]-[day]")
+    let edge = m.at("edge", default: none)
+    if k in look {
+      let old = look.at(k)
+      look.insert(k, (kind: old.kind, code: (old.code, m.code).filter(c => c != "").join(" "), edge: if edge != none { edge } else { old.edge }))
+    } else { look.insert(k, (kind: m.kind, code: m.code, edge: edge)) }
+  }
+  look
+}
+
+// One month. With `week1` (the Monday of week 1) a "Wk" column numbers the instructional weeks, 1 to `weeks`.
+#let calendar-month(year, month, look, week1: none, weeks: 15) = {
+  let first = datetime(year: year, month: month, day: 1)
+  let next = if month == 12 { datetime(year: year + 1, month: 1, day: 1) } else { datetime(year: year, month: month + 1, day: 1) }
+  let ndays = int((next - first).days())
+  let lead = calc.rem(first.weekday(), 7)    // weeks start on Sunday
+  let wk = text.with(size: 7pt, fill: luma(110))
+  let cells = (wk[Wk],) + ("S", "M", "T", "W", "T", "F", "S").map(d => align(center, text(size: 7.5pt, weight: "bold", d)))
+  for row in range(calc.ceil((lead + ndays) / 7)) {
+    // The Monday of this row, to find its instructional week.
+    let monday = first + duration(days: row * 7 - lead + 1)
+    let n = if week1 == none { none } else { int((monday - week1).days() / 7) + 1 }
+    cells.push(align(horizon + center, if n != none and n >= 1 and n <= weeks { wk[#n] } else { [] }))
+    for col in range(7) {
+      let d = row * 7 + col - lead + 1
+      if d < 1 or d > ndays { cells.push([]); continue }
+      let m = look.at(datetime(year: year, month: month, day: d).display("[year]-[month]-[day]"), default: none)
+      let edge = if m != none { m.edge }
+      cells.push(box(width: 100%, height: 0.36in, inset: 2.5pt, fill: if m != none { cal-fill.at(m.kind) },
+        stroke: if edge != none { 1.4pt + syl-red } else { 0.4pt + luma(190) }, {
+        text(size: 7pt)[#d]
+        if m != none and m.code != "" { place(center + horizon, dy: 1pt, text(size: 6.5pt, weight: "bold", m.code)) }
+        if edge != none { place(top + right, dx: -1.5pt, dy: 1pt, text(size: 5.5pt, weight: "bold", fill: syl-red, edge)) }
+      }))
+    }
+  }
+  block(breakable: false, {
+    align(center, text(weight: "bold", [#month-names.at(month - 1) #year]))
+    v(0.2em)
+    grid(columns: (1.2em,) + (1fr,) * 7, gutter: 1.5pt, ..cells)
+  })
+}
+
+// Month grids two across, then a key. `legend` is a list of (category title, ((code, meaning), ...)).
+//   #semester-calendar(year: 2027, months: (1, 2, 3, 4), week1: datetime(...), marks: (...), legend: ((`M3`, [Alpha Build]), ...))
+#let semester-calendar(year: none, months: (), marks: (), legend: (), week1: none, weeks: 15) = {
+  v(0.4em)
+  let look = cal-lookup(marks)
+  grid(columns: (1fr, 1fr), column-gutter: 14pt, row-gutter: 12pt, ..months.map(m => calendar-month(year, m, look, week1: week1, weeks: weeks)))
+  v(0.6em)
+  let used = marks.map(m => m.kind).dedup()
+  let key(kind, label) = if kind in used { (box(width: 0.9em, height: 0.9em, fill: cal-fill.at(kind), stroke: 0.4pt + luma(150)), label) } else { () }
+  let outlined = if marks.any(m => "edge" in m) { (box(width: 0.9em, height: 0.9em, stroke: 1.4pt + syl-red), [First and last day of classes]) } else { () }
+  text(size: 8.5pt, block(breakable: false, {
+    let items = (("due", [Due]), ("check", [Check-In]), ("talk", [Presentations]), ("off", [No class / holiday])).map(((k, l)) => key(k, l)).flatten() + outlined
+    grid(columns: (auto,) * items.len(), column-gutter: 0.5em, align: horizon + left,
+      ..items.enumerate().map(((i, x)) => if calc.even(i) { x } else { x + h(1.2em) }))
+    v(0.4em)
+    grid(columns: (1fr, 1fr), column-gutter: 14pt, row-gutter: 0.8em, ..legend.map(((title, items)) => block(breakable: false, {
+      text(weight: "bold", style: "italic", title)
+      v(0.25em)
+      grid(columns: (1.8em, 1fr), column-gutter: 0.3em, row-gutter: 0.3em, ..items.map(((c, t)) => (strong(c), t)).flatten())
+    })))
+  }))
+}
+
+// One row per instructional week with its dates, meetings and events, and what is due.
+//   #week-schedule(start: datetime(year: 2027, month: 1, day: 11), weeks: (
+//     (events: ([MLK Day (Mon)],), due: ([Syllabus Quiz],)),
+//     (events: ([Check-In],), due: ([*Alpha Build*], [Alpha Test Plan])),
+//   ))
+// `start` is the Monday of week 1. A week may also be `(break: [Spring Break])` for a week off.
+// Each entry is content: use *bold* for the deliverables that carry the most weight.
+#let week-schedule(start: none, weeks: ()) = {
+  let day(d) = d.display("[month repr:short] [day padding:none]").replace(" ", " ")
+  let span(w) = {
+    let a = start + duration(weeks: w)
+    let b = a + duration(days: 4)
+    if a.month() == b.month() { [#day(a)–#b.day()] } else { [#day(a) – #day(b)] }
+  }
+  let list(items) = if items.len() == 0 { [] } else { items.join(linebreak()) }
+  let n = 0
+  let rows = ()
+  for (i, w) in weeks.enumerate() {
+    if "break" in w {
+      rows += (table.cell(colspan: 4, fill: luma(235), align: center, emph(span(i) + [: ] + w.break)),)
+    } else {
+      n += 1
+      rows += ([#n], box(span(i)), list(w.at("events", default: ())), list(w.at("due", default: ())))
+    }
+  }
+  show table.cell: set par(justify: false)
+  table(
+    columns: (auto, auto, 1fr, 1.6fr), align: (center, left, left, left), inset: (x: 5pt, y: 3.5pt), stroke: syl-rule,
+    table.header(hcell(align: center)[Week], hcell[Dates], hcell[Meetings and events], hcell[Due]),
+    ..rows,
+  )
+  text(size: 9pt)[Items are due by the time listed on Canvas for that week.]
+}
 
 // Percent -> letter -> grade points, as the UF catalog defines them.
 #let grade-scale(scale: (
@@ -130,9 +251,9 @@
     text(size: 12pt, weight: "bold", title)
     linebreak()
     text(style: "italic", weight: "bold")[Academic Term:] + [ #term]
-    for d in details { linebreak(); d }
     linebreak()
     code
+    for d in details { linebreak(); d }
     v(0.4em)
   }
 
